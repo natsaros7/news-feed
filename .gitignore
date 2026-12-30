@@ -47,3 +47,6 @@ load/results/
 
 # Python bytecode from the Specter kit scripts (gates.py, spec_lint.py)
 __pycache__/
+
+# release-please, installed by scripts/release.sh
+node_modules/
