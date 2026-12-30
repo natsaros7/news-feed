@@ -1,6 +1,6 @@
 # News feed POC: design
 
-Date: 2026-12-30 · Status: draft for approval · Owner: Nikos Atsaros
+Date: 2026-12-30 · Status: approved 2026-12-30 · Owner: Nikos Atsaros
 
 ## 1. Intent
 
@@ -398,7 +398,7 @@ Decisions that get an ADR, in the stage that makes them:
 | v4 | Mixed fan-out and its threshold |
 | v5 | Ranking in process, with a stored order for paging |
 
-## 11. Calls made in this draft, to confirm
+## 11. Calls made in the draft, approved with it
 
 1. Two services, with the reader and the fan-out worker as two containers of one, not three services.
 2. v2 stays although its cache is expected to disappoint. Its measured limit is the argument for v3.
