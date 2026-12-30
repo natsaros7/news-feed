@@ -25,7 +25,7 @@ With 2 million posts, four times as many, the first form ran at 401 to 445 per s
 | Option | Why it lost or won |
 |---|---|
 | Plain join and limit | The obvious query. It was about ten times slower. Rejected. |
-| Walk the posts from the newest | Fast when followed accounts post often: 6 ms for a reader who follows very many. When they rarely post it reads most of the table: 3.7 s when the followed account has no posts. Rejected. |
+| Walk the posts from the newest | Fast when followed accounts post often: 6 ms for a test reader who follows 5,000 (the chosen form: 23 ms). When they rarely post it reads most of the table: 3.7 s for a reader whose only followed account has no posts (the chosen form: under 1 ms). Rejected. |
 | Sort all ids of the followed accounts | Close to the winner with 25 posts per author. Its cost grows with every post ever written. Rejected. |
 | Newest ids per followed account, then merge | Its work is bounded by the accounts followed times the page size, however many posts exist. Chosen. |
 

@@ -23,8 +23,8 @@ A trial of this seed on 2026-12-30 took about 20 s without foreign keys, which t
 |---|---|
 | `load/main.js` | One iteration is a post (1 in 23.5) or a read of page one; one read in nine goes on to page two. That gives 25 reads per post with a tenth on page two, at 26 requests per 23.5 iterations. Page-one reads that go on, and the probe's reads, ask for `responseType: 'text'`, because the harness discards bodies |
 | `load/lib.js` | Stretches the arrival time unit by that ratio, so the rates of a test stay in requests per second |
-| Metric `timeline_duration` | One k6 trend for every read, without tags of its own, declared as a time (`new Trend(name, true)`), because k6 exports only those in seconds and `load.sh` multiplies by 1,000. Percentiles cannot be added up from tagged parts, so the knee needs this one series |
-| Metric `timeline_by_followed` | The same value with the tag `followed` and four values. k6 writes a tagged part into its summary only when a threshold names it, so each value gets one that always passes. `count` joins the summary's statistics |
+| Metric `timeline_duration` | One k6 trend for every read, without tags of its own, declared as a time (`new Trend(name, true)`) like the other two trends, because k6 exports only those in seconds and `load.sh` multiplies by 1,000. Percentiles cannot be added up from tagged parts, so the knee needs this one series |
+| Metric `timeline_by_followed` | The same value with the tag `followed` and four values. k6 writes a tagged part into its summary only when a threshold names it, so each value gets one that always passes, and so do the request counts by `name` (post, page one, page two). `count` joins the summary's statistics |
 | Scenario `freshness` | One probe per second beside every test. It reads `?cursor=<new id + 1>&limit=1` every 100 ms until the first item is the new post, so newer posts cannot push it out of sight. Its requests have their own `name` and are left out of the rate, and its one post per second is stated in the entry |
 
 ### Harness ([REQ-MSR-05] [REQ-MSR-06] [REQ-MSR-08])
@@ -37,7 +37,7 @@ A trial of this seed on 2026-12-30 took about 20 s without foreign keys, which t
 | Grafana overview | Panels per [REQ-MSR-08] |
 
 With one probe per second, the p99 of one 5 s sample is the slowest of five probes. That is stricter than p99 over a run, so the entry also gives the p99 of the whole run.
-Both knee rules assume that k6 sends the percentiles of each 5 s sample and not of the run so far. The harness check confirms it, with a slow first half and a fast second half.
+Both knee rules assume that k6 sends the percentiles of each 5 s sample and not of the run so far. The harness check confirms it. If k6 sends the run so far, the knee is taken from k6's histogram export instead.
 
 ### Runs ([REQ-MSR-09])
 
@@ -71,7 +71,9 @@ append-only: a wrong number gets a note, never an edit.
 
 ## Tests
 
-- `load.sh` with a limit of 1 ms finds a knee in the reads, with `FRESH_MS=1` one in the freshness, and with 60,000 ms for both none.
+- `load.sh` with a limit of 1 ms finds a knee in the reads, with `FRESH_MS=1` one in the freshness, and with 60,000 ms for the reads none.
+- A short run far under the knee reports a freshness p99 under 1 s. A unit mistake would show as thousands of seconds or fractions of a millisecond.
+- Per-sample percentiles: stress steps from high to low (`STRESS_STEPS="1600 50"`). The p99 in Prometheus must fall in the second step.
 - The probe waits correctly when a post is not visible yet: its author is followed only 2 s after the post, and it records about 2 s.
 - `K6_SCALE=0.1` for each of the five tests, into a journal outside the repo, before the real runs.
 - The figures of two seeds are equal. `scripts/seed.sh` on a filled database without `--reset` exits 1 and the row counts stay.

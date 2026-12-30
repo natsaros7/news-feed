@@ -4,8 +4,7 @@
 
 - **Goal:** v1's knee, its cause and both targets, from valid runs on one VM.
 - **Before task 1:** `v1-query-timeline` is done.
-- **By hand:** every task but 2 is done in the maintainer's session on the Mac. The factory does not edit shell scripts, cannot run the observability profile, has no k6 and cannot sample the VM,
-  and a release needs an admin's login.
+- **By hand:** tasks 1 and 3 to 7 are done in the maintainer's session on the Mac (Decision: D-SETUP-6).
 - **Gates:** S1 spec lint, G1 build, G3 stack smoke, G4 observability.
 
 Deploy impact: none
