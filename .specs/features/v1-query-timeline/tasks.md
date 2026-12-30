@@ -10,10 +10,10 @@ Deploy impact: none. The next train carries the new smoke test with its first re
 
 - [ ] 1 **Architecture rules per layer.** By hand, outside the factory (guarded path). `ArchitectureTest` takes over the rate limiter's form: each rule applies from the first class in its layer, so later tasks never edit it. Gate: S1, G1 · after: none — [REQ-FEED-07]
 - [ ] 2 **Domain records.** `UserName`, `PostText`, `Follow`, `PageRequest`, `TimelinePage`, `User`, `Post` with unit tests. Gate: S1, G1 · after: 1 — [REQ-FEED-01] [REQ-FEED-05] [REQ-FEED-08] [REQ-FEED-09]
-- [ ] 3 **Schema, users and posts.** Migration, `UserRepository`, `PostRepository`, their services and controllers, `ApiExceptionHandler`. Gate: S1, G1 · after: 2 — [REQ-FEED-01] [REQ-FEED-04] [REQ-FEED-05] [REQ-FEED-06] [REQ-FEED-12]
+- [ ] 3 **Schema, users and posts.** Migration, `UserRepository`, `PostRepository`, their services and controllers, `ApiExceptionHandler`. Gate: S1, G1 · after: 2 — [REQ-FEED-01] [REQ-FEED-04] [REQ-FEED-05] [REQ-FEED-12]
 - [ ] 4 **Follows and their limit.** `FollowRepository`, `FollowService`, controller, the many-threads test. Gate: S1, G1 · after: 3 — [REQ-FEED-02] [REQ-FEED-03]
 - [ ] 5 **Timeline.** `TimelineQuery`, `TimelineService`, controller, the property tests and the plan test. Gate: S1, G1 · after: 4 — [REQ-FEED-06] [REQ-FEED-07] [REQ-FEED-08] [REQ-FEED-09] [REQ-FEED-10] [REQ-FEED-11]
-- [ ] 6 **Smoke test.** Every step of the requirement, above the closed-path checks. Gate: S1, G1, G3 · after: 5 — [REQ-FEED-13]
+- [ ] 6 **Smoke test.** By hand: the factory does not edit scripts a gate runs. Every step of the requirement, above the closed-path checks. Gate: S1, G1, G3 · after: 5 — [REQ-FEED-13]
 - [ ] 7 **Gate green.** `python3 .specs/kit/scripts/gates.py` on the integration branch exits 0 · after: 6 — [REQ-FEED-07] [REQ-FEED-13]
 - [ ] 8 **Spec and README sync.** post-service domain pages, architecture, flows; README status and API examples · after: 7 — [REQ-FEED-07] [REQ-FEED-12]
 - [ ] 9 **Story PR.** `### Behaviour`, `### Where to look`, `### Gates`, `### Review` blocks and the `Deploy impact:` line above · after: 8 — [REQ-FEED-07] [REQ-FEED-08]

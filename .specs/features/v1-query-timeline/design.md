@@ -9,7 +9,7 @@ Decided in `docs/adr/0003-post-id-as-timeline-order.md` and `docs/adr/0004-timel
 
 ### Data ([REQ-FEED-02] [REQ-FEED-04] [REQ-FEED-07] [REQ-FEED-11])
 
-`V1__create_users_follows_posts.sql`:
+`V1__create_users_follows_posts.sql`. Every column is `NOT NULL`, and `created_at` defaults to `now()`:
 
 | Table | Columns | Keys and checks |
 |---|---|---|
@@ -34,14 +34,14 @@ Base package `org.poc.newsfeed.post`.
 | `application/TimelineService` | Runs the query, no transaction. Only when the page is empty it asks if the user exists [REQ-FEED-07] [REQ-FEED-10] |
 | `application/port/out/*` | `UserRepository`, `FollowRepository`, `PostRepository`, `TimelineQuery`. The last one is apart because v2 puts a cache in front of it |
 | `adapter/out/persistence/*` | `JdbcClient`. An insert that breaks a foreign key becomes the domain's "unknown user" [REQ-FEED-02] [REQ-FEED-04] |
-| `adapter/in/web/*` | Three controllers and `ApiExceptionHandler`, as in url-shortener. An absent `nextCursor` is left out of the JSON [REQ-FEED-12] |
+| `adapter/in/web/*` | Three controllers and `ApiExceptionHandler`, as in url-shortener. `@NotNull` on every request field, so a missing one is 400 before the domain sees it. An absent `nextCursor` is left out of the JSON [REQ-FEED-12] |
 
 How a follow is stored [REQ-FEED-03]:
 
 1. `SELECT id FROM users WHERE id = :follower FOR NO KEY UPDATE`. No row: 404. Two follows by one user now wait for each other. This lock does not block
    other people from following that user or that user from posting, which a plain `FOR UPDATE` would.
 2. `INSERT … ON CONFLICT DO NOTHING`. No new row: 204, done.
-3. Count the user's follows. Over 5,000: roll back, 409.
+3. Count the user's follows. Over 5,000: 409. The exception is unchecked and leaves the use case, so the transaction rolls back and the row is gone.
 
 An unfollow deletes the row. When there was none, one query checks that both users exist.
 
@@ -82,11 +82,12 @@ sequenceDiagram
 
 ## Tests
 
-- **Unit:** text at 0, 1, 500 and 501 characters, of plain letters and of emoji; only spaces; NUL; half a surrogate pair.
+- **Unit:** text at 0, 1, 500 and 501 characters, of plain letters and of emoji; only spaces; NUL; half a surrogate pair. Per request field: absent and `null`.
 - **Property, on Postgres in Testcontainers, without a Spring context:** random users, follows, posts and deletes against an in-memory model; walk all pages while posts are added. Data sets stay small and runs are
   limited, so the build stays under its CI limit of 15 minutes.
-- **Concurrency:** a user with 4,990 follows and 32 threads that each add another account: exactly 10 succeed.
-- **Plan:** 50 authors with 1,000 posts each; the index scan on `posts` returns at most `limit` rows per loop.
+- **Concurrency, over HTTP:** a user with 4,990 follows and 32 threads that each add another account: 10 answers of 204, 22 of 409, and 5,000 stored rows.
+- **Plan:** 50 authors with 1,000 posts each, then `ANALYZE`; the reader follows the 5 whose posts are the oldest. The plan uses the `(author_id, id)` index in 5 loops with at most
+  `limit` rows each, and no filter removes rows. The rejected forms of ADR 0004 fail this.
 - **Stack:** `scripts/smoke.sh` walks all use cases through the edge [REQ-FEED-13].
 
 ## Rollout / rollback
