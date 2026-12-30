@@ -6,7 +6,6 @@
 # pr and tag take --dry-run, which only prints what would happen.
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
-RELEASE_PLEASE=release-please@17.13.1
 usage="usage: release.sh pr|tag [--dry-run] | train"
 step=${1:?$usage}; shift
 cd "$ROOT"
@@ -15,7 +14,9 @@ repo=$(gh repo view --json nameWithOwner -q .nameWithOwner)
 release_please() {
   token=$(mktemp); trap 'rm -f "$token"' EXIT
   gh auth token > "$token" # release-please reads a token from a path, which keeps it out of the process list
-  npx -y "$RELEASE_PLEASE" "$@" --token="$token" --repo-url="$repo" --target-branch=main \
+  # installed from the lockfile, without install scripts: this code runs with an admin's token
+  npm ci --silent --ignore-scripts --prefix "$ROOT/scripts/release-please"
+  "$ROOT/scripts/release-please/node_modules/.bin/release-please" "$@" --token="$token" --repo-url="$repo" --target-branch=main \
     --config-file=release-please-config.json --manifest-file=.release-please-manifest.json
 }
 
