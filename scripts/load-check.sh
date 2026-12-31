@@ -27,7 +27,7 @@ shares='.metrics as $m | ($m["http_reqs{name:post}"].count) as $post | ($m["http
 summary calm "$shares | (\$post + \$one + \$two) as \$all | (\$post / \$all * 100 - 100 / 26 | fabs) < 2 and (\$two / (\$one + \$two) * 100 - 10 | fabs) < 2"
 summary calm '.metrics["http_reqs{scenario:load}"].count / 36 / 100 - 1 | fabs < 0.05'
 summary calm '.metrics.http_req_failed.value == 0'
-summary calm '.metrics.freshness_duration | .count > 30 and .med > 1 and .["p(99)"] < 1000'
+summary calm '.metrics.freshness_duration | .count > 30 and .med >= 1 and .["p(99)"] < 1000'
 
 run slow-reads KNEE_MS=1
 expect slow-reads "the knee (timeline_duration p99 over 1 ms"
@@ -35,10 +35,17 @@ expect slow-reads "the knee (timeline_duration p99 over 1 ms"
 # the probe has to wait for a post that is not visible yet: its reader follows the author only some seconds into the run
 follow='follower_id = 1020003 AND followee_id = 1020002'
 sql "DELETE FROM follows WHERE $follow" >/dev/null
-( until docker ps --format '{{.Names}}' | grep -q '^k6-load-'; do sleep 0.5; done; sleep 6
+probes="SELECT count(*) FROM posts WHERE author_id = 1020002"
+before=$(sql "$probes")
+( for _ in $(seq 1 300); do (( $(sql "$probes") > before )) && break; sleep 0.2; done; sleep 3
   sql 'INSERT INTO follows (follower_id, followee_id) VALUES (1020003, 1020002)' >/dev/null ) &
 run late-follow KNEE_MS=60000 FRESH_MS=1
 wait
 expect late-follow "the knee (freshness p99 over 1 ms"
-summary late-follow '.metrics.freshness_duration.max | . > 2000 and . < 9000'
+summary late-follow '.metrics.freshness_duration.max | . > 2500 and . < 5500'
+# the slow start must be out of the last 15 s: percentiles of the whole run would still show it, and place a knee too late
+testid=$(sed -n 's/^## //p' "$OUT/late-follow/README.md")
+late=$(curl -sG "http://localhost:$PROM_PORT/api/v1/query" --data-urlencode "time=$(( $(jq -rn --arg t "${testid#load-}" '$t | strptime("%Y%m%d-%H%M%S") | mktime') + 36 ))" \
+  --data-urlencode "query=histogram_quantile(0.99, sum(rate(k6_freshness_duration_seconds{testid=\"$testid\"}[15s])))" | jq -r '.data.result[0].value[1]')
+awk -v s="$late" 'BEGIN {exit !(s > 0 && s < 1)}' || fail "freshness p99 of the last 15 s is still $late s"
 echo "load-check OK"

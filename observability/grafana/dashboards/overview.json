@@ -362,7 +362,7 @@
         },
         {
           "refId": "B",
-          "expr": "sum(rate(k6_http_reqs_total[30s]))",
+          "expr": "sum(rate(k6_http_reqs_total{scenario!=\"probe\"}[30s]))",
           "legendFormat": "achieved req/s",
           "datasource": {
             "type": "prometheus",

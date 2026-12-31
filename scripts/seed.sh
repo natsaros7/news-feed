@@ -5,13 +5,14 @@
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 [[ $# == 0 || ( $# == 1 && $1 == --reset ) ]] || { echo "usage: seed.sh [--reset]" >&2; exit 2; }
-SOCKET=$HOME/.colima/${COLIMA_PROFILE:-factory}/docker.sock # the VM that load.sh measures
-if [[ -z ${DOCKER_HOST:-} && -S $SOCKET ]]; then export DOCKER_HOST=unix://$SOCKET; fi
 
 sql() { docker compose -p "$PROJECT" exec -T postgres \
   sh -c 'exec psql -X -q -At -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" "$@"' psql "$@"; }
 
-filled=$(sql -c 'SELECT EXISTS (SELECT FROM users)' </dev/null) || fail "cannot read the database: is the stack up?"
+# PROJECT can come from the shell: never empty another project's tables
+config=$(docker inspect "$PROJECT-postgres-1" --format '{{index .Config.Labels "com.docker.compose.project.config_files"}}') || fail "the stack is not up"
+[[ $config == "$ROOT/"* ]] || fail "$PROJECT was not started from this repo: $config"
+filled=$(sql -c 'SELECT EXISTS (SELECT FROM users)' </dev/null) || fail "cannot read the database"
 [[ $filled == f || ${1:-} == --reset ]] || fail "the database holds data; --reset deletes all of it and seeds again"
 
 sql --single-transaction -f - < "$ROOT/load/seed.sql" >/dev/null

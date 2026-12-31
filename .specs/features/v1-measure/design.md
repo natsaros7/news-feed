@@ -76,7 +76,7 @@ append-only: a wrong number gets a note, never an edit.
 - A short run far under the knee reports a freshness p99 under 1 s. A unit mistake would show as thousands of seconds or fractions of a millisecond.
 - `scripts/load-check.sh` runs the seed, guard, share and knee checks of this list. It is a CI job, because these need containers but no quiet machine.
 - Recent percentiles: stress steps from high to low (`STRESS_STEPS="1600 50"`). The p99 in Prometheus must fall in the second step.
-- The probe waits correctly when a post is not visible yet: its author is followed only 2 s after the post, and it records about 2 s.
+- The probe waits correctly when a post is not visible yet: its author is followed only 3 s after the post, and it records about that. At the end of that run the p99 of the last 15 s is under 1 s again.
 - `K6_SCALE=0.1` for each of the five tests, into a journal outside the repo, before the real runs.
 - The figures of two seeds are equal. `scripts/seed.sh` on a filled database without `--reset` exits 1 and the row counts stay.
 

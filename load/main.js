@@ -69,14 +69,13 @@ export function freshness() {
   if (created.status !== 201) return; // counted as a failed request
   const start = Date.now();
   const id = created.json('id');
-  let waited = 0;
-  while (waited < FRESH_CAP_MS) {
+  let waited;
+  for (;;) {
     const page = http.get(`${BASE}/api/users/${reader}/timeline?cursor=${id + 1}&limit=1`,
       { tags: { name: 'probe-read' }, responseType: 'text', timeout: '10s' });
     waited = Math.min(Date.now() - start, FRESH_CAP_MS);
-    if (page.status === 200 && page.json('items.0.id') === id) break;
+    if (waited === FRESH_CAP_MS || (page.status === 200 && page.json('items.0.id') === id)) break;
     sleep(0.1);
-    waited = Math.min(Date.now() - start, FRESH_CAP_MS);
   }
   freshnessDuration.add(waited);
 }

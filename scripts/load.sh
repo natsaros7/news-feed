@@ -10,11 +10,8 @@ K6_IMAGE=${K6_IMAGE:-grafana/k6:2.4.0}
 K6_CPUS=${K6_CPUS:-4}
 # --cpus 0 would mean no limit, so a k6 limit must be above zero.
 [[ $K6_CPUS =~ ^([1-9][0-9]*(\.[0-9]+)?|0\.[0-9]*[1-9][0-9]*)$ ]] || { echo "K6_CPUS must be a number above 0, got: $K6_CPUS" >&2; exit 2; }
-# the docker calls and the VM idle samples must look at the same VM
-COLIMA_PROFILE=${COLIMA_PROFILE:-factory}
 vm() { bash -c "$1"; }; VM="$(uname -sm), $(getconf _NPROCESSORS_ONLN) CPU"
 if command -v colima >/dev/null; then
-  export DOCKER_HOST="unix://$HOME/.colima/$COLIMA_PROFILE/docker.sock"
   vm() { colima ssh -p "$COLIMA_PROFILE" -- bash -c "$1"; }
   VM="Colima \`$COLIMA_PROFILE\` $(colima list | awk -v p="$COLIMA_PROFILE" '$1==p {print $4" CPU, "$5" RAM, "$3}')"
 fi
@@ -42,6 +39,7 @@ mkdir -p "$RESULTS" "$IMG"
 
 compose() { docker compose -p "$PROJECT" "$@"; }
 compose ps -q edge | grep -q . || { echo "stack is not up: run scripts/stack-up.sh local first" >&2; exit 1; }
+[[ -f $ROOT/load/readers.json ]] || fail "no load/readers.json: run scripts/seed.sh --reset first"
 # another container on the VM would skew this run, and this run would skew it
 OTHERS=$(docker ps --format '{{.Names}}' | grep -v "^$PROJECT-" | tr '\n' ' ' || true)
 [[ -z $OTHERS ]] || fail "other containers are running on the VM: $OTHERS"
