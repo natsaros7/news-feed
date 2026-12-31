@@ -56,9 +56,9 @@ class ArchitectureTest {
             .matching("..adapter.out.(*)..").should().notDependOnEachOther());
 
     @ArchTest
-    static final ArchRule noFieldInjection = fromFirstClassIn("..adapter..",
-            fields().should()
-            .notBeAnnotatedWith(Autowired.class));
+    static final ArchRule noFieldInjection = fields().should()
+            .notBeAnnotatedWith(Autowired.class)
+            .allowEmptyShould(true); // code without fields breaks nothing
 
     @ArchTest
     static final ArchRule noSystemOut = NO_CLASSES_SHOULD_ACCESS_STANDARD_STREAMS;
