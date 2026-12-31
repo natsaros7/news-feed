@@ -1,6 +1,6 @@
 # 0004. The v1 timeline query takes the newest ids of each followed account
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-30
 
 ## Context

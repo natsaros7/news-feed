@@ -11,7 +11,7 @@ non-root (`services/post-service/Dockerfile`).
 ## Behaviour
 
 An empty service. The layers `domain/`, `application/`, `adapter/`, `config/` are described in the design spec (`docs/superpowers/specs/2026-12-30-news-feed-design.md:255-259`)
-and enforced by `services/post-service/src/test/java/org/poc/newsfeed/post/ArchitectureTest.java`. Rules that need a class to check are off until the first domain class.
+and enforced by `services/post-service/src/test/java/org/poc/newsfeed/post/ArchitectureTest.java`. Each rule applies from the first class in its layer.
 
 ## Public interface
 

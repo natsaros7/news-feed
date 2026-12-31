@@ -1,6 +1,6 @@
 # v1-measure Stage v1 measured: how far a query at read time goes — Requirements
 
-Status: Proposed (starts once v1-query-timeline is done)
+Status: Proposed (approved 2026-12-31, starts once v1-query-timeline is done)
 
 Tracker: none. Branch `orch/v1-measure/integration`. Size M.
 
