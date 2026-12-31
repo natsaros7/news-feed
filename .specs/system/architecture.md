@@ -1,12 +1,12 @@
 # news-feed — Architecture
 
-> Grounded on `7a59006` 2026-12-30. Authority: ADRs in [`docs/adr/`](../../docs/adr/), then the design spec
+> Grounded on the branch of story `v1-query-timeline`, 2026-12-31. Authority: ADRs in [`docs/adr/`](../../docs/adr/), then the design spec
 > [`docs/superpowers/specs/2026-12-30-news-feed-design.md`](../../docs/superpowers/specs/2026-12-30-news-feed-design.md). Where this summarises, the source wins.
 
 ## Overview
 
 A public system-design lab: a news feed grown in measured stages, from a query at read time to fan-out on write and a mix of both
-(`docs/superpowers/specs/2026-12-30-news-feed-design.md:261-270`). Only the skeleton is built: a Spring Boot service without a use case on Postgres, behind an nginx edge, run with
+(`docs/superpowers/specs/2026-12-30-news-feed-design.md:261-270`). Built so far: stage v1, one Spring Boot service on Postgres that queries the timeline on every read, behind an nginx edge, run with
 Docker Compose.
 
 ## Domain map
@@ -44,7 +44,7 @@ flowchart LR
 
 | Component | Path | Stack | Key deps | Ports / endpoints |
 |---|---|---|---|---|
-| post-service 0.0.0 (unreleased) | `services/post-service/` | Java 25, Spring Boot 4.2 (webmvc, validation, jdbc, flyway, actuator), Micrometer Prometheus | Postgres | 8080 in the compose network; `/actuator/health`, `/actuator/prometheus` |
+| post-service 0.0.0 (unreleased) | `services/post-service/` | Java 25, Spring Boot 4.2 (webmvc, validation, jdbc, flyway, actuator), Micrometer Prometheus | Postgres | 8080 in the compose network; `/api/users`, `/api/posts`; `/actuator/health`, `/actuator/prometheus` |
 | edge | `edge/nginx.conf`, copied per train | nginx 1.31 alpine-slim | post-service | listens 80; published 127.0.0.1:8081 (`project.env:4`) |
 | postgres | `releases/compose.template.yml` | Postgres 19.0 | volume `pgdata` | 5432 in the compose network; database `post_service` |
 | prometheus | `observability/prometheus.yml` | Prometheus 3 | post-service, postgres-exporter, cadvisor | 127.0.0.1:9091 |

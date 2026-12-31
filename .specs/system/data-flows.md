@@ -1,25 +1,30 @@
 # news-feed — Data Flows and Drift Register
 
-Grounded on `7a59006`, 2026-12-30.
+Grounded on the branch of story `v1-query-timeline`, 2026-12-31.
 
-## 1. A request through the edge (skeleton)
+## 1. Read a home timeline (stage v1)
 
-v1 adds the first use cases (`features/v1-query-timeline`). Evidence: `edge/nginx.conf:19-30`, `scripts/smoke.sh:9-16`.
+Evidence: `edge/nginx.conf:19-30`, `services/post-service/src/main/java/org/poc/newsfeed/post/application/TimelineService.java`.
 
 ```mermaid
 sequenceDiagram
   participant C as client
   participant E as edge (nginx)
-  participant L as post-service
-  C->>E: GET /path
-  alt first path segment is internal or actuator
-    E-->>C: 404 (not proxied)
-  else any other path
-    E->>L: proxy (keepalive)
-    L-->>E: 404 ProblemDetail (no use case yet)
-    E-->>C: 404
+  participant P as post-service
+  participant DB as Postgres
+  C->>E: GET /api/users/7/timeline?limit=20
+  Note over E: /internal and /actuator end here with 404
+  E->>P: proxy (keepalive)
+  P->>DB: newest 20 ids per followed account, merged, with bodies
+  alt at least one post
+    P-->>C: 200, nextCursor only if there are 20
+  else none
+    P->>DB: does user 7 exist?
+    P-->>C: 200 without items, or 404
   end
 ```
+
+Every write is one request and one transaction, so a post is in its followers' timelines from the next read on.
 
 ## 2. Release
 
@@ -52,4 +57,4 @@ Resolved rows stay, marked **RESOLVED YYYY-MM-DD**.
 | # | Sev | Drift | Ground truth | Source to fix | Logged |
 |---|---|---|---|---|---|
 | D1 | 🟡 | Hazard: a train pins the service images by digest, but its Postgres and nginx are mutable tags, so an old stage is not fully frozen | `releases/compose.template.yml:6,44`, `scripts/cut-train.sh` | Pin both by digest when the first train is cut, or accept it in ADR 0001 | 2026-12-30 |
-| D2 | 🟡 | Hazard: the smoke test reads no stage, so a later version of it can fail an older train | `scripts/smoke.sh:1-17`, `scripts/stack-up.sh` | The v2 stage spec | 2026-12-30 |
+| D2 | 🟡 | Hazard: the smoke test reads no stage, so a later version of it can fail an older train | `scripts/smoke.sh`, `scripts/stack-up.sh` | The v2 stage spec | 2026-12-30 |
