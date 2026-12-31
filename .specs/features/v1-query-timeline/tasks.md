@@ -6,7 +6,8 @@
 - **Before task 1:** the maintainer has approved this spec.
 - **Gates:** S1 spec lint, G1 build, G3 stack smoke.
 
-Built in the maintainer's session instead of the factory (Nikos, 2026-12-31). The gates that need containers ran in CI on pull request 4, because Docker was off on the Mac.
+Built in the maintainer's session instead of the factory (Nikos, 2026-12-31). `gates.py` was not run, because Docker was off on the Mac.
+Spec lint ran on the Mac; build and verify, stack smoke and observability ran in CI run 52964624785, all at `055e571`, on `feat/v1-query-timeline`.
 
 Deploy impact: none. The next train carries the new smoke test with its first real image.
 

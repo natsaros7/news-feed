@@ -44,6 +44,8 @@ build/
 
 ### load results (k6 summaries) ###
 load/results/
+# written by scripts/seed.sh
+load/readers.json*
 
 # Python bytecode from the Specter kit scripts (gates.py, spec_lint.py)
 __pycache__/
