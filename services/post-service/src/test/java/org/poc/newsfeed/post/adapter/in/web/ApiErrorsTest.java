@@ -3,6 +3,7 @@ package org.poc.newsfeed.post.adapter.in.web;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -13,8 +14,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.Test;
+import org.poc.newsfeed.post.application.FollowService;
 import org.poc.newsfeed.post.application.PostService;
 import org.poc.newsfeed.post.application.UserService;
+import org.poc.newsfeed.post.domain.FollowLimitException;
 import org.poc.newsfeed.post.domain.UnknownUserException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -23,7 +26,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-@WebMvcTest({UserController.class, PostController.class})
+@WebMvcTest({UserController.class, PostController.class, FollowController.class})
 class ApiErrorsTest {
 
     @Autowired
@@ -32,6 +35,8 @@ class ApiErrorsTest {
     UserService users;
     @MockitoBean
     PostService posts;
+    @MockitoBean
+    FollowService follows;
 
     private void assertProblem(final MockHttpServletRequestBuilder request, final int status, final String detail)
             throws Exception {
@@ -53,7 +58,7 @@ class ApiErrorsTest {
 
     @Test
     void should_answer400_when_idNotNumber() throws Exception {
-        assertProblem(delete("/api/posts/secret"), 400, "id must be a number");
+        assertProblem(delete("/api/posts/secret"), 400, "id must be a valid number");
     }
 
     @Test
@@ -70,6 +75,12 @@ class ApiErrorsTest {
     @Test
     void should_answer405_when_methodWrong() throws Exception {
         assertProblem(put("/api/users"), 405, "Method Not Allowed");
+    }
+
+    @Test
+    void should_answer409_when_followLimitReached() throws Exception {
+        doThrow(new FollowLimitException()).when(follows).follow(any());
+        assertProblem(put("/api/users/1/following/2"), 409, "a user can follow at most 5000 accounts");
     }
 
     @Test

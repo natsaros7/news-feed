@@ -1,5 +1,6 @@
 package org.poc.newsfeed.post.adapter.in.web;
 
+import org.poc.newsfeed.post.domain.FollowLimitException;
 import org.poc.newsfeed.post.domain.InvalidInputException;
 import org.poc.newsfeed.post.domain.UnknownUserException;
 import org.slf4j.Logger;
@@ -33,6 +34,11 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
     }
 
+    @ExceptionHandler(FollowLimitException.class)
+    ProblemDetail followLimit(final FollowLimitException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+    }
+
     @ExceptionHandler(Exception.class)
     ProblemDetail unexpected(final Exception e) {
         LOG.error("Request failed", e);
@@ -52,7 +58,7 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
             // @NotNull is the only constraint on requests; the domain checks the rest
             case final MethodArgumentNotValidException e when e.getFieldError() != null ->
                     e.getFieldError().getField() + " must be present";
-            case final MethodArgumentTypeMismatchException e -> e.getName() + " must be a number";
+            case final MethodArgumentTypeMismatchException e -> e.getName() + " must be a valid number";
             case final HttpMessageNotReadableException _ -> "The request body is not valid JSON for this request";
             default -> status.value() == HttpStatus.NOT_FOUND.value() ? "Not found"
                     : HttpStatus.valueOf(status.value()).getReasonPhrase();
