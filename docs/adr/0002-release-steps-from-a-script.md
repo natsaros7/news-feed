@@ -22,7 +22,7 @@ agent also works in this repo, and neither it nor a workflow should be able to g
 
 1. `scripts/release.sh pr` runs release-please, which opens or updates the version pull request.
 2. After its merge, `scripts/release.sh tag` creates a tag and a GitHub release for each released service.
-3. Each tag starts `release.yml`, which builds that service's image and pushes it. It refuses a version that already exists. GitHub creates a new package as private, so after a service's first release an admin makes its package public once.
+3. Each tag starts `release.yml`, which builds that service's image and pushes it. It refuses a version that already exists. The package has to be public. The first one was from the start (2026-12-31); if GitHub creates one as private, an admin makes it public once.
 4. `scripts/release.sh train` cuts the train, which pins each image by digest because a registry tag can be overwritten, and opens its pull request. CI starts exactly that train and runs the smoke test.
 
 ## Consequences
