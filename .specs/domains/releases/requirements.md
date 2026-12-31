@@ -13,6 +13,6 @@ What the delivery and measurement tooling does today, with evidence.
 | [REQ-REL-07] | A root `pom.xml` change fails the build until each service's marker is updated, so it is not left out of a release | `services/post-service/src/test/java/org/poc/newsfeed/post/ParentPomMarkerTest.java`, `services/post-service/parent-pom.sha256` |
 | [REQ-REL-08] | Release steps run from an admin's machine; an image version is never overwritten; a train pins images by digest | `scripts/release.sh:2-6`, `.github/workflows/release.yml`, `scripts/cut-train.sh` |
 | [REQ-REL-09] | `load.sh` runs one k6 test against the running stack and appends one journal entry with a verdict and its settings; the knee is read p99 over 300 ms, freshness p99 over 5 s or 100 failed requests, and the entry names which | `scripts/load.sh`, `project.env:7-16`, `docs/load/README.md` |
-| [REQ-REL-10] | `load.sh` refuses to start while other containers run on the VM | `scripts/load.sh:45-47` |
+| [REQ-REL-10] | `load.sh` refuses to start while other containers run on the VM | `scripts/load.sh:43-45` |
 | [REQ-REL-11] | `seed.sh` builds the same data set every time and refuses a filled database without `--reset` and a stack that was not started from this repo | `scripts/seed.sh`, `load/seed.sql`, `scripts/load-check.sh` |
 | [REQ-REL-12] | CI checks the seed, the traffic's shares, the probe and two of the three knee causes with real containers | `.github/workflows/ci.yml`, `scripts/load-check.sh` |

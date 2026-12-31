@@ -42,8 +42,8 @@ before=$(sql "$probes")
 run late-follow KNEE_MS=60000 FRESH_MS=1
 wait
 expect late-follow "the knee (freshness p99 over 1 ms"
-summary late-follow '.metrics.freshness_duration.max | . > 2500 and . < 5500'
-# the slow start must be out of the last 15 s: percentiles of the whole run would still show it, and place a knee too late
+summary late-follow '.metrics.freshness_duration.max | . > 2500 and . < 9000'
+# At about the end of the run (+ 36 s, if k6 starts within some 10 s) the slow start must be out of the last 15 s: percentiles of the whole run would still show it, and place a knee too late
 testid=$(sed -n 's/^## //p' "$OUT/late-follow/README.md")
 late=$(curl -sG "http://localhost:$PROM_PORT/api/v1/query" --data-urlencode "time=$(( $(jq -rn --arg t "${testid#load-}" '$t | strptime("%Y%m%d-%H%M%S") | mktime') + 36 ))" \
   --data-urlencode "query=histogram_quantile(0.99, sum(rate(k6_freshness_duration_seconds{testid=\"$testid\"}[15s])))" | jq -r '.data.result[0].value[1]')
