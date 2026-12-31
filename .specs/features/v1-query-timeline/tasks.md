@@ -8,7 +8,7 @@
 
 Deploy impact: none. The next train carries the new smoke test with its first real image.
 
-- [ ] 1 **Architecture rules per layer.** By hand, outside the factory (guarded path). `ArchitectureTest` takes over the rate limiter's form: each rule applies from the first class in its layer, so later tasks never edit it. Gate: S1, G1 · after: none — [REQ-FEED-07]
+- [x] 1 **Architecture rules per layer.** By hand, outside the factory (guarded path). `ArchitectureTest` takes over the rate limiter's form: each rule applies from the first class in its layer, so later tasks never edit it. Gate: S1, G1 · after: none — [REQ-FEED-07]
 - [ ] 2 **Domain records.** `UserName`, `PostText`, `Follow`, `PageRequest`, `TimelinePage`, `User`, `Post` with unit tests. Gate: S1, G1 · after: 1 — [REQ-FEED-01] [REQ-FEED-05] [REQ-FEED-08] [REQ-FEED-09]
 - [ ] 3 **Schema, users and posts.** Migration, `UserRepository`, `PostRepository`, their services and controllers, `ApiExceptionHandler`. Gate: S1, G1 · after: 2 — [REQ-FEED-01] [REQ-FEED-04] [REQ-FEED-05] [REQ-FEED-12]
 - [ ] 4 **Follows and their limit.** `FollowRepository`, `FollowService`, controller, the many-threads test. Gate: S1, G1 · after: 3 — [REQ-FEED-02] [REQ-FEED-03]
