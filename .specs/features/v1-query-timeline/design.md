@@ -34,7 +34,7 @@ Base package `org.poc.newsfeed.post`.
 | `application/TimelineService` | Runs the query, no transaction. Only when the page is empty it asks if the user exists [REQ-FEED-07] [REQ-FEED-10] |
 | `application/port/out/*` | `UserRepository`, `FollowRepository`, `PostRepository`, `TimelineQuery`. The last one is apart because v2 puts a cache in front of it |
 | `adapter/out/persistence/*` | `JdbcClient`. An insert that breaks a foreign key becomes the domain's "unknown user" [REQ-FEED-02] [REQ-FEED-04] |
-| `adapter/in/web/*` | Three controllers and `ApiExceptionHandler`, as in url-shortener. `@NotNull` on every request field, so a missing one is 400 before the domain sees it. An absent `nextCursor` is left out of the JSON [REQ-FEED-12] |
+| `adapter/in/web/*` | Four controllers and `ApiExceptionHandler`, as in url-shortener. `@NotNull` on every request field, so a missing one is 400 before the domain sees it. An absent `nextCursor` is left out of the JSON [REQ-FEED-12] |
 
 How a follow is stored [REQ-FEED-03]:
 

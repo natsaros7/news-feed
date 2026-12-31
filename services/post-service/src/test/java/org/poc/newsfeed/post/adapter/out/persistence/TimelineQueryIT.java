@@ -110,7 +110,9 @@ class TimelineQueryIT {
         assertThat(perAuthor.getFirst().get("Actual Loops").asDouble()).isEqualTo(5);
         assertThat(perAuthor.getFirst().get("Actual Rows").asDouble()).isLessThanOrEqualTo(20);
         assertThat(nodes).as("%s: %s", mode, json)
-                .allMatch(node -> node.path("Rows Removed by Filter").asDouble(0) == 0);
+                .allMatch(node -> node.path("Rows Removed by Filter").asDouble(0) == 0)
+                .noneMatch(node -> node.path("Node Type").asString("").equals("Seq Scan")
+                        && node.path("Relation Name").asString("").equals("posts"));
     }
 
     private static void collect(final JsonNode node, final List<JsonNode> into) {

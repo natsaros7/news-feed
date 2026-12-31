@@ -26,7 +26,7 @@ class TimelineApiIT {
         api = new TestApi(port);
         reader = api.createUser();
         author = api.createUser();
-        api.follow(reader, author);
+        assertThat(api.follow(reader, author)).isEqualTo(204);
     }
 
     private List<Long> ids(final String query) {
@@ -55,16 +55,19 @@ class TimelineApiIT {
         final long kept = api.createPost(author, "kept");
         final long deleted = api.createPost(author, "deleted");
 
-        api.call("DELETE", "/api/posts/" + deleted, null);
+        assertThat(ids("")).containsExactly(deleted, kept);
+
+        assertThat(api.call("DELETE", "/api/posts/" + deleted, null).status()).isEqualTo(204);
 
         assertThat(ids("")).containsExactly(kept);
     }
 
     @Test
     void should_hidePosts_when_authorUnfollowed() {
-        api.createPost(author, "hi");
+        final long post = api.createPost(author, "hi");
+        assertThat(ids("")).containsExactly(post);
 
-        api.unfollow(reader, author);
+        assertThat(api.unfollow(reader, author)).isEqualTo(204);
 
         assertThat(ids("")).isEmpty();
     }
