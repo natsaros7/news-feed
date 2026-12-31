@@ -1,8 +1,8 @@
 # v1-query-timeline Stage v1: the timeline is queried when it is read — Requirements
 
-Status: Proposed (approved 2026-12-31)
+Status: Done 2026-12-31 (PR 4)
 
-Tracker: none. Branch `orch/v1-query-timeline/integration`. Size M.
+Tracker: none. Branch `feat/v1-query-timeline`. Size M.
 
 ## Why
 

@@ -5,6 +5,9 @@ while IFS='=' read -r key value; do
   [[ -n ${!key+x} ]] || export "$key=$value"
 done < "$ROOT/project.env"
 unset key value
+# one VM for every script; without Colima (CI) the local Docker
+COLIMA_PROFILE=${COLIMA_PROFILE:-factory}
+if command -v colima >/dev/null; then export DOCKER_HOST="unix://$HOME/.colima/$COLIMA_PROFILE/docker.sock"; fi
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
 services() { for d in "$ROOT"/services/*/; do basename "$d"; done; }         # post-service
