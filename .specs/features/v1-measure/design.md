@@ -36,8 +36,9 @@ A trial of this seed on 2026-12-30 took about 20 s without foreign keys, which t
 | `scripts/load.sh` | Passes these settings to k6 with `-e`. The three causes of a knee, which one came first, freshness and the groups in the entry; the stress table reads the same steps as k6 |
 | Grafana overview | Panels per [REQ-MSR-08] |
 
-With one probe per second, the p99 of one 5 s sample is the slowest of five probes. That is stricter than p99 over a run, so the entry also gives the p99 of the whole run.
-Both knee rules assume that k6 sends the percentiles of each 5 s sample and not of the run so far. The harness check confirms it. If k6 sends the run so far, the knee is taken from k6's histogram export instead.
+k6 2.4.0 sends the percentiles of the run so far, not of each 5 s sample (its `remotewrite.go` never resets a series), so in a ramp they rise late. The knee is therefore
+taken from k6's native histograms over the last 15 s. Their buckets are about 9% wide; the whole-run figures in an entry come from k6's summary and are exact.
+With one probe per second, the p99 of 15 s is the slowest of 15 probes. That is stricter than p99 over a run, so the entry also gives the p99 of the whole run.
 
 ### Runs ([REQ-MSR-09])
 
@@ -73,7 +74,8 @@ append-only: a wrong number gets a note, never an edit.
 
 - `load.sh` with a limit of 1 ms finds a knee in the reads, with `FRESH_MS=1` one in the freshness, and with 60,000 ms for the reads none.
 - A short run far under the knee reports a freshness p99 under 1 s. A unit mistake would show as thousands of seconds or fractions of a millisecond.
-- Per-sample percentiles: stress steps from high to low (`STRESS_STEPS="1600 50"`). The p99 in Prometheus must fall in the second step.
+- `scripts/load-check.sh` runs the seed, guard, share and knee checks of this list. It is a CI job, because these need containers but no quiet machine.
+- Recent percentiles: stress steps from high to low (`STRESS_STEPS="1600 50"`). The p99 in Prometheus must fall in the second step.
 - The probe waits correctly when a post is not visible yet: its author is followed only 2 s after the post, and it records about 2 s.
 - `K6_SCALE=0.1` for each of the five tests, into a journal outside the repo, before the real runs.
 - The figures of two seeds are equal. `scripts/seed.sh` on a filled database without `--reset` exits 1 and the row counts stay.

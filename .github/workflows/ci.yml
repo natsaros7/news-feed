@@ -55,6 +55,25 @@ jobs:
         if: failure()
         run: docker compose ls -q | xargs -I{} docker compose -p {} logs --tail 100
 
+  # the seed, the k6 traffic and how load.sh finds the knee, with real containers. No measurement: the runner is shared.
+  load-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      COMPOSE_PROFILES: observability
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Start the stack from the working tree
+        run: scripts/stack-up.sh local
+
+      - name: Check the load harness
+        run: scripts/load-check.sh
+
+      - name: Container logs
+        if: failure()
+        run: docker compose ls -q | xargs -I{} docker compose -p {} logs --tail 100
+
   # a pull request that adds a train starts exactly the images the train pins
   train:
     if: github.event_name == 'pull_request'
