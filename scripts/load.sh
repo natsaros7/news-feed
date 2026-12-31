@@ -215,7 +215,7 @@ cat <<ENTRY
 - **VM and images:** $VM; k6 $K6_CPUS CPU, 2 GiB; $(compose ps --format '{{.Service}}={{.Image}}' | grep -E "^($(echo $SUT | tr ' ' '|'))=" | tr '\n' ' ')
 - **k6 summary:** achieved $(num "$(sj ".metrics[\"http_reqs{scenario:$TEST}\"].rate // .metrics.http_reqs.rate")") req/s (whole run), p50 $(num "$(sj '.metrics.http_req_duration.med')") ms, p95 $(num "$(sj '.metrics.http_req_duration["p(95)"]')") ms, p99 $(num "$(sj '.metrics.http_req_duration["p(99)"]')") ms, errors $(num "$ERR" 100)%, dropped iterations $DROP, k6 exit code $K6_RC
 - **Before the knee:** lowest VM idle ${MIN_IDLE}%, dropped iterations $(num "$DROPPED_PRE")
-- **Container restarts during the run:** ${RESTARTED:-none}
+- **Container restarts during the run:** ${RESTARTED:-none}; out-of-memory kills, also of a single process: $([[ -z $OOM ]] && echo none || sort <<<"$OOM" | uniq -c | awk '{printf "%s%s %d", s, $2, $1; s=", "}')
 ENTRY
 [[ $KNEE_METRIC == http_req_duration ]] || echo "- **\`$KNEE_METRIC\`, whole run:** $(summary "$KNEE_METRIC")"
 while read -r part; do [[ -z $part ]] || echo "  - $(tag "$part"): $(summary "$part")"; done <<<"$(parts "p(99)")"

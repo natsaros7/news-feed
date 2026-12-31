@@ -36,8 +36,8 @@ A run is **INVALID** when, up to one 5 s step before the knee:
 - the VM's idle CPU fell under 15%, or
 - k6 was OOM-killed or stopped with an error (an exit code other than 0, or 99 for a crossed limit).
 
-A run without a knee is also INVALID when k6 dropped any iteration. A run is **UNVERIFIED** when its evidence is missing: no Prometheus, no k6 series in it, no k6 summary, no VM
-idle samples, or a run shortened with `K6_SCALE`.
+A run without a knee is also INVALID when k6 dropped any iteration. A run is **UNVERIFIED** when its evidence is missing: no Prometheus, no k6 series or latency
+histograms in it, no k6 summary, no VM idle samples, or a run shortened with `K6_SCALE`.
 
 Invalid and unverified runs stay here, marked, and never reach the results table in `releases/README.md`. A wrong number is
 corrected by a dated note under its entry, not by an edit.
