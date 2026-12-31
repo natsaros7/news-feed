@@ -36,6 +36,7 @@ if (TEST === 'load') p = steps([[Number(__ENV.TARGET_RPS || 500), 180]]);
 else if (TEST === 'stress') p = steps(numbers(__ENV.STRESS_STEPS || '200 500 1000 2000 4000 8000').map((r) => [r, 60]));
 else if (TEST === 'spike') p = steps([[200, 60], [2000, 30], [200, 120]]);
 else if (TEST === 'soak') p = steps([[Number(__ENV.TARGET_RPS || 300), 1800]]);
+else if (TEST === 'warmup') p = steps([[numbers(__ENV.STRESS_STEPS || '200')[0], 30]]); // scripts/load.sh runs it before every test
 else if (TEST === 'breakpoint') {
   const d = Math.max(2, Math.round(600 * SCALE));
   const max = Number(__ENV.BREAKPOINT_MAX || 20000);
@@ -65,7 +66,7 @@ const shared = {
  */
 export function harness({ requestsPerIteration = 1, probe, inSummary = [] } = {}) {
   const scenarios = { [TEST]: { ...p.scenario, timeUnit: `${requestsPerIteration * 1000}ms` } };
-  if (probe) {
+  if (probe && TEST !== 'warmup') {
     scenarios.probe = {
       executor: 'constant-arrival-rate', exec: probe, rate: 1, timeUnit: '1s', duration: `${p.seconds}s`, preAllocatedVUs: 40, maxVUs: 40,
     };

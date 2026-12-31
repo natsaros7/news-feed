@@ -16,7 +16,7 @@ The seed is the same every time: 20,000 readers who follow 200 accounts on avera
 followers, and 500,000 posts. The traffic is 25 timeline reads to 1 post. Beside it, one probe per second posts and reads a follower's
 timeline until the post shows; its requests are not part of the rate. `scripts/load-check.sh` checks all of this and also runs in CI.
 
-`load.sh` does not start or stop the stack. Restart it between full runs. One run at a time, with nothing else on the VM.
+`load.sh` warms the service up for 30 s before each run, which is not measured. It does not start or stop the stack. Restart it between full runs. One run at a time, with nothing else on the VM.
 k6 shares the VM with the stack; the limits of every container are in `releases/compose.template.yml` and in each entry.
 
 ## Validity rules
@@ -36,7 +36,8 @@ A run is **INVALID** when, up to one 5 s step before the knee:
 - the VM's idle CPU fell under 15%, or
 - k6 was OOM-killed or stopped with an error (an exit code other than 0, or 99 for a crossed limit).
 
-A run without a knee is also INVALID when k6 dropped any iteration. A run is **UNVERIFIED** when its evidence is missing: no Prometheus, no k6 series in it, no k6 summary, or no VM idle samples.
+A run without a knee is also INVALID when k6 dropped any iteration. A run is **UNVERIFIED** when its evidence is missing: no Prometheus, no k6 series or latency
+histograms in it, no k6 summary, no VM idle samples, or a run shortened with `K6_SCALE`.
 
 Invalid and unverified runs stay here, marked, and never reach the results table in `releases/README.md`. A wrong number is
 corrected by a dated note under its entry, not by an edit.

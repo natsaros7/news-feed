@@ -60,7 +60,13 @@ trap 'kill $SAMPLER 2>/dev/null || true; rm -f "$IDLE"; docker rm -f "k6-$TESTID
 
 K6_OUT=()
 [[ $OBS == 1 ]] && K6_OUT=(-o experimental-prometheus-rw)
-restarts() { for c in $SUT; do echo "$c $(docker inspect -f '{{.RestartCount}} {{.State.OOMKilled}}' "$PROJECT-$c-1")"; done; }
+restarts() { for c in $SUT; do echo "$c $(docker inspect -f '{{.RestartCount}}' "$PROJECT-$c-1")"; done; }
+
+# a JVM that has just started answers its first requests slowly, and would put a knee where there is none
+echo "== warm-up"
+docker run --rm --name "k6-$TESTID" --cpus "$K6_CPUS" --memory 2g --network "${PROJECT}_default" -v "$ROOT/load:/load:ro" \
+  -e BASE_URL=http://edge:80 -e TEST=warmup -e K6_SCALE="${K6_SCALE:-1}" -e STRESS_STEPS="$STRESS_STEPS" \
+  "$K6_IMAGE" run --quiet --summary-mode=disabled /load/main.js || fail "the warm-up failed"
 
 BEFORE=$(restarts)
 START=$(date +%s)
@@ -71,7 +77,7 @@ docker run --name "k6-$TESTID" --cpus "$K6_CPUS" --memory 2g -e GOMEMLIMIT=1500M
   -e BASE_URL=http://edge:80 -e TEST="$TEST" -e K6_SCALE="${K6_SCALE:-1}" -e TARGET_RPS="$TARGET_RPS" \
   -e KNEE_STAT="$KNEE_STAT" -e KNEE_MS="$KNEE_MS" -e KNEE_METRIC="$KNEE_METRIC" -e FRESH_MS="$FRESH_MS" \
   -e BREAKPOINT_MAX="$BREAKPOINT_MAX" -e STRESS_STEPS="$STRESS_STEPS" \
-  -e K6_PROMETHEUS_RW_SERVER_URL=http://prometheus:9090/api/v1/write -e K6_PROMETHEUS_RW_TREND_AS_NATIVE_HISTOGRAM=true \
+  -e K6_PROMETHEUS_RW_SERVER_URL=http://prometheus:9090/api/v1/write -e K6_FEATURES=native-histograms \
   "$K6_IMAGE" run --quiet ${K6_OUT[@]+"${K6_OUT[@]}"} --tag "testid=$TESTID" \
   --summary-export /tmp/summary.json /load/main.js || K6_RC=$?
 # copied out, not written to a mount: Colima can mount the home folder read-only
@@ -81,8 +87,12 @@ docker rm -f "k6-$TESTID" >/dev/null 2>&1 || true
 (( K6_RC == 125 )) && { echo "docker run failed before k6 started (exit 125); nothing journaled" >&2; exit 1; }
 END=$(date +%s)
 AFTER=$(restarts)
-# "post-service +1 (OOMKilled=true)" for every container that restarted during the run; empty when none did
-RESTARTED=$(join <(echo "$BEFORE") <(echo "$AFTER") | awk '$4>$2 {printf "%s%s +%d (OOMKilled=%s)", s, $1, $4-$2, $5; s=", "}')
+# "post-service +1 (out of memory)" for every container that restarted during the run; empty when none did
+# Out of memory comes from the events: a container's own OOMKilled flag is cleared when it starts again.
+# Passed through the environment, because the Mac's awk refuses a -v value with two lines, as after two kills.
+OOM=$(docker events --since "$START" --until "$END" --filter event=oom --format '{{.Actor.Attributes.name}}')
+RESTARTED=$(join <(echo "$BEFORE") <(echo "$AFTER") | OOM="$OOM" awk -v p="$PROJECT-" '
+  $3>$2 {printf "%s%s +%d%s", s, $1, $3-$2, (index("\n" ENVIRON["OOM"] "\n", "\n" p $1 "-1\n") ? " (out of memory)" : ""); s=", "}')
 sleep 20 # last scrapes and remote-write batch land in Prometheus
 kill $SAMPLER 2>/dev/null || true
 
@@ -132,6 +142,9 @@ if [[ $DROPPED_PRE == n/a ]]; then
   [[ $OBS == 1 && $(q "count(k6_http_reqs_total{testid=\"$TESTID\"})" "$VAL_END") == n/a ]] && UNVERIFIED+=("no k6 series for this testid in Prometheus (remote-write failed?)")
   DROPPED_PRE=0
 fi
+# without them there is no knee to find, which must not read as "stayed fast"
+[[ $OBS == 1 && $(q "count(k6_${KNEE_METRIC}_seconds{testid=\"$TESTID\"})" "$VAL_END") == n/a ]] && UNVERIFIED+=("no $KNEE_METRIC histograms in Prometheus")
+[[ ${K6_SCALE:-1} == 1 ]] || UNVERIFIED+=("K6_SCALE=$K6_SCALE is too short to reach the limits")
 [[ $MIN_IDLE == n/a ]] && UNVERIFIED+=("no VM idle samples (top failed)")
 awk -v d="$DROPPED_PRE" 'BEGIN{exit !(d>0)}' && REASONS+=("k6 dropped $(num "$DROPPED_PRE") iterations before the knee")
 [[ $MIN_IDLE != n/a ]] && awk -v i="$MIN_IDLE" 'BEGIN{exit !(i<15)}' && REASONS+=("VM idle fell to ${MIN_IDLE}% (< 15%) before the knee")
@@ -202,7 +215,7 @@ cat <<ENTRY
 - **VM and images:** $VM; k6 $K6_CPUS CPU, 2 GiB; $(compose ps --format '{{.Service}}={{.Image}}' | grep -E "^($(echo $SUT | tr ' ' '|'))=" | tr '\n' ' ')
 - **k6 summary:** achieved $(num "$(sj ".metrics[\"http_reqs{scenario:$TEST}\"].rate // .metrics.http_reqs.rate")") req/s (whole run), p50 $(num "$(sj '.metrics.http_req_duration.med')") ms, p95 $(num "$(sj '.metrics.http_req_duration["p(95)"]')") ms, p99 $(num "$(sj '.metrics.http_req_duration["p(99)"]')") ms, errors $(num "$ERR" 100)%, dropped iterations $DROP, k6 exit code $K6_RC
 - **Before the knee:** lowest VM idle ${MIN_IDLE}%, dropped iterations $(num "$DROPPED_PRE")
-- **Container restarts during the run:** ${RESTARTED:-none}
+- **Container restarts during the run:** ${RESTARTED:-none}; out-of-memory kills, also of a single process: $([[ -z $OOM ]] && echo none || sort <<<"$OOM" | uniq -c | awk '{printf "%s%s %d", s, $2, $1; s=", "}')
 ENTRY
 [[ $KNEE_METRIC == http_req_duration ]] || echo "- **\`$KNEE_METRIC\`, whole run:** $(summary "$KNEE_METRIC")"
 while read -r part; do [[ -z $part ]] || echo "  - $(tag "$part"): $(summary "$part")"; done <<<"$(parts "p(99)")"
