@@ -10,7 +10,7 @@
     </parent>
 
     <artifactId>post-service</artifactId>
-    <version>0.0.0</version>
+    <version>1.0.0</version>
     <packaging>jar</packaging>
     <name>post-service</name>
     <description>Owns users, follows and posts.</description>
